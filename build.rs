@@ -8,6 +8,6 @@ fn main() {
     println!("cargo:rerun-if-changed=memory.x");
 
     println!("cargo:rustc-link-arg-bins=--nmagic");
-    println!("cargo:rustc-link-arg-bins=-Tlink.x");   // from cortex-m-rt
-    println!("cargo:rustc-link-arg-bins=-Tdefmt.x");  // from defmt
+    println!("cargo:rustc-link-arg-bins=-Tlink.x"); // from cortex-m-rt
+    println!("cargo:rustc-link-arg-bins=-Tdefmt.x"); // from defmt
 }

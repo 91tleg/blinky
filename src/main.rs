@@ -1,12 +1,19 @@
 #![no_std]
 #![no_main]
 
-use defmt_rtt as _;  // The logging transport
 use defmt::info;
-use embassy_executor::Spawner;  // Handle for starting async tasks
-use embassy_stm32::gpio::{Output, Level, Speed};
+use defmt_rtt as _; // The logging transport
+use embassy_executor::Spawner; // Handle for starting async tasks
+use embassy_stm32::bind_interrupts;
+use embassy_stm32::exti::{self, ExtiInput};
+use embassy_stm32::gpio::{Level, Output, Pull, Speed};
+use embassy_stm32::mode::Async;
 use embassy_time::{Duration, Timer};
-use panic_probe as _;  // Logs the panic message and halts
+use panic_probe as _; // Logs the panic message and halts
+
+bind_interrupts!(struct Irqs {
+    EXTI15_10 => exti::InterruptHandler<embassy_stm32::interrupt::typelevel::EXTI15_10>;
+});
 
 #[embassy_executor::task]
 async fn ld1(mut led: Output<'static>) {
@@ -30,12 +37,22 @@ async fn ld2(mut led: Output<'static>) {
     }
 }
 
+#[embassy_executor::task]
+async fn button(mut btn: ExtiInput<'static, Async>) {
+    loop {
+        btn.wait_for_rising_edge().await;
+        info!("pressed");
+    }
+}
+
 #[embassy_executor::main]
 async fn main(spawner: Spawner) {
     let p = embassy_stm32::init(Default::default());
     let led1 = Output::new(p.PB0, Level::Low, Speed::Low);
     let led2 = Output::new(p.PE1, Level::Low, Speed::Low);
+    let btn = ExtiInput::new(p.PC13, p.EXTI13, Pull::Down, Irqs);
 
     spawner.spawn(ld1(led1).unwrap());
     spawner.spawn(ld2(led2).unwrap());
+    spawner.spawn(button(btn).unwrap());
 }
